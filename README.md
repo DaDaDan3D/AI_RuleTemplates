@@ -30,4 +30,44 @@ AI 用の汎用ルール文書。人間が最終判断を担い、AI が安全�
 
 本テンプレートは小規模から中規模の開発・研究を中心にした既定値を提供するものです。高度な安全保証・法令・外部監査等を求められる領域では、必要な追加規則を定めてください。
 
+### 状態ラベルの一括登録（任意）
+
+GitHub の Issue ラベルは Git の標準コマンドでは管理できないため、[GitHub CLI（`gh`）](https://cli.github.com/) を使用します。GitHub CLI をインストールし、対象リポジトリのラベルを作成できるアカウントで `gh auth login` を済ませてください。
+
+以下は Bash（Windows では Git Bash 等）用の例です。`OWNER/REPO` を導入先のリポジトリ名（例：`your-name/your-project`）に置き換えてから、コードブロック全体をコピーして実行します。
+
+```bash
+(
+  set -e
+  repo='OWNER/REPO'  # 導入先のリポジトリに置き換える
+  if [ "$repo" = 'OWNER/REPO' ]; then
+    echo '導入先の OWNER/REPO を指定してください。' >&2
+    exit 1
+  fi
+
+  existing=$(gh api --hostname github.com --paginate "repos/$repo/labels?per_page=100" --jq '.[].name')
+  while IFS='|' read -r name color; do
+    if printf '%s\n' "$existing" | grep -Fxq -- "$name"; then
+      printf '登録済み: %s\n' "$name"
+    else
+      gh label create "$name" --color "$color" --repo "github.com/$repo"
+    fi
+  done <<'LABELS'
+次: ChatGPT|DCEAFF
+作業中: ChatGPT|174EA6
+次: Codex|D9F2DF
+作業中: Codex|186A35
+次: Claude|FBE4D5
+作業中: Claude|984A21
+次: Gemini|E9DDF8
+作業中: Gemini|6B3FA0
+LABELS
+)
+```
+
+[状態ラベルの定義](docs/GITHUB-ISSUE-HANDOFF-LABELS.md#2-状態ラベル) の8つの例を登録します。使用しない AI の行は実行前に削除してください。同名の既存ラベルは色や説明を上書きせず、その他のラベルや Issue へのラベル付与も変更しません。途中で失敗した場合は処理を止めるため、原因を解消してから再実行できます（成功済みのラベルはスキップします）。既存ラベルの色を統一したい場合は、必要に応じて個別に編集してください。
+
+登録結果は `gh label list --repo github.com/OWNER/REPO` または GitHub のリポジトリの Issue ラベル一覧から確認できます。
+## ライセンス
+
 ライセンスは [LICENSE](LICENSE) を参照してください。
